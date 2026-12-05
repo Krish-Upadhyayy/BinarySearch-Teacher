@@ -1,68 +1,68 @@
 :root,
 :root[data-theme="light"] {
-  --bg: #f8fafc;
+  --bg: #F3EEEA;
   --surface: #ffffff;
-  --surface-elevated: #f8fafc;
-  --surface-blue: #eff6ff;
-  --surface-green: #f0fdf4;
-  --learner-bubble: #dbeafe;
-  --learner-text: #0f172a;
-  --learner-border: #93c5fd;
-  --border: #cbd5e1;
-  --border-blue: #bfdbfe;
-  --border-green: #bbf7d0;
-  --text: #0f172a;
-  --heading: #0f3d68;
-  --muted: #475569;
-  --blue: #1d4ed8;
-  --blue-hover: #1e40af;
-  --green: #15803d;
-  --green-hover: #166534;
-  --teal: #0f766e;
-  --amber-bg: #fef3c7;
-  --amber-text: #92400e;
-  --amber-border: #fcd34d;
+  --surface-elevated: #EBE3D5;
+  --surface-blue: #EBE3D5;
+  --surface-green: #EBE3D5;
+  --learner-bubble: #EBE3D5;
+  --learner-text: #2c251f;
+  --learner-border: #B0A695;
+  --border: #B0A695;
+  --border-blue: #B0A695;
+  --border-green: #B0A695;
+  --text: #2c251f;
+  --heading: #776B5D;
+  --muted: #776B5D;
+  --blue: #776B5D;
+  --blue-hover: #5f5549;
+  --green: #776B5D;
+  --green-hover: #5f5549;
+  --teal: #5f5549;
+  --amber-bg: #EBE3D5;
+  --amber-text: #5f5549;
+  --amber-border: #B0A695;
   --warn-bg: #fef9c3;
   --warn-text: #854d0e;
   --warn-border: #fde047;
   --error-bg: #fef2f2;
   --error-text: #b91c1c;
   --error-border: #fecaca;
-  --code-bg: rgba(15, 61, 104, 0.08);
-  --shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+  --code-bg: rgba(119, 107, 93, 0.12);
+  --shadow: 0 10px 28px rgba(119, 107, 93, 0.12);
   --radius: 14px;
 }
 
 :root[data-theme="dark"] {
-  --bg: #0b1220;
-  --surface: #111c2e;
-  --surface-elevated: #162338;
-  --surface-blue: #172844;
-  --surface-green: #102a22;
-  --learner-bubble: #1e3a5f;
-  --learner-text: #f1f5f9;
-  --learner-border: #2b4c7e;
-  --border: #25344d;
-  --border-blue: #2d4a77;
-  --border-green: #1f5c43;
-  --text: #f1f5f9;
-  --heading: #93c5fd;
-  --muted: #cbd5e1;
-  --blue: #2563eb;
-  --blue-hover: #3b82f6;
-  --green: #16a34a;
-  --green-hover: #22c55e;
-  --teal: #34d399;
-  --amber-bg: #451a03;
-  --amber-text: #fcd34d;
-  --amber-border: #92400e;
+  --bg: #1e1a16;
+  --surface: #2a241f;
+  --surface-elevated: #342d27;
+  --surface-blue: #342d27;
+  --surface-green: #2e2923;
+  --learner-bubble: #3f3730;
+  --learner-text: #F3EEEA;
+  --learner-border: #776B5D;
+  --border: #776B5D;
+  --border-blue: #776B5D;
+  --border-green: #776B5D;
+  --text: #F3EEEA;
+  --heading: #EBE3D5;
+  --muted: #B0A695;
+  --blue: #B0A695;
+  --blue-hover: #EBE3D5;
+  --green: #776B5D;
+  --green-hover: #B0A695;
+  --teal: #EBE3D5;
+  --amber-bg: #3b3229;
+  --amber-text: #EBE3D5;
+  --amber-border: #776B5D;
   --warn-bg: #422006;
   --warn-text: #fde047;
   --warn-border: #854d0e;
   --error-bg: #450a0a;
   --error-text: #fecaca;
   --error-border: #991b1b;
-  --code-bg: rgba(96, 165, 250, 0.16);
+  --code-bg: rgba(235, 227, 213, 0.14);
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
   --radius: 14px;
 }
@@ -150,9 +150,9 @@ body {
   top: 18px;
   max-height: calc(100vh - 36px);
   overflow-y: auto;
-  background: linear-gradient(180deg, #dbeafe 0%, #e0e7ff 100%);
-  border: 2px solid #93c5fd;
-  border-left: 5px solid var(--blue);
+  background: linear-gradient(180deg, #EBE3D5 0%, #F3EEEA 100%);
+  border: 2px solid #B0A695;
+  border-left: 5px solid #776B5D;
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 20px 22px;
@@ -162,9 +162,9 @@ body {
 }
 
 :root[data-theme="dark"] .problem-card {
-  background: linear-gradient(180deg, #132542 0%, #0f1d34 100%);
-  border-color: var(--border-blue);
-  border-left-color: #60a5fa;
+  background: linear-gradient(180deg, #2e2721 0%, #241e19 100%);
+  border-color: #776B5D;
+  border-left-color: #B0A695;
 }
 
 .chat-panel {
@@ -453,7 +453,7 @@ body {
   font-weight: 600;
 }
 
-/* WhatsApp-style Chatbox with Distinct Soft Sage-Mint Canvas */
+/* WhatsApp-style Chatbox with Warm Sand & Taupe Pattern */
 .messages-list {
   display: flex;
   flex-direction: column;
@@ -461,21 +461,21 @@ body {
   max-height: 540px;
   overflow-y: auto;
   padding: 18px;
-  background-color: #d8efe3;
+  background-color: #EBE3D5;
   background-image:
-    radial-gradient(circle at 1px 1px, rgba(15, 118, 110, 0.14) 1.2px, transparent 0),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%230f766e' stroke-opacity='0.09' stroke-width='1.2'%3E%3Ccircle cx='24' cy='24' r='5'/%3E%3Ccircle cx='72' cy='72' r='5'/%3E%3Cpath d='M29 24 H67 V67'/%3E%3Crect x='67' y='19' width='10' height='10' rx='2'/%3E%3Crect x='19' y='67' width='10' height='10' rx='2'/%3E%3C/g%3E%3C/svg%3E");
+    radial-gradient(circle at 1px 1px, rgba(119, 107, 93, 0.16) 1.2px, transparent 0),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23776B5D' stroke-opacity='0.11' stroke-width='1.2'%3E%3Ccircle cx='24' cy='24' r='5'/%3E%3Ccircle cx='72' cy='72' r='5'/%3E%3Cpath d='M29 24 H67 V67'/%3E%3Crect x='67' y='19' width='10' height='10' rx='2'/%3E%3Crect x='19' y='67' width='10' height='10' rx='2'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 20px 20px, 96px 96px;
-  border: 1px solid var(--border-green);
+  border: 1px solid #B0A695;
   border-radius: 12px;
 }
 
 :root[data-theme="dark"] .messages-list {
-  background-color: #0d211c;
+  background-color: #1a1612;
   background-image:
-    radial-gradient(circle at 1px 1px, rgba(52, 211, 153, 0.14) 1.2px, transparent 0),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%2334d399' stroke-opacity='0.10' stroke-width='1.2'%3E%3Ccircle cx='24' cy='24' r='5'/%3E%3Ccircle cx='72' cy='72' r='5'/%3E%3Cpath d='M29 24 H67 V67'/%3E%3Crect x='67' y='19' width='10' height='10' rx='2'/%3E%3Crect x='19' y='67' width='10' height='10' rx='2'/%3E%3C/g%3E%3C/svg%3E");
-  border-color: var(--border-green);
+    radial-gradient(circle at 1px 1px, rgba(235, 227, 213, 0.14) 1.2px, transparent 0),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23B0A695' stroke-opacity='0.12' stroke-width='1.2'%3E%3Ccircle cx='24' cy='24' r='5'/%3E%3Ccircle cx='72' cy='72' r='5'/%3E%3Cpath d='M29 24 H67 V67'/%3E%3Crect x='67' y='19' width='10' height='10' rx='2'/%3E%3Crect x='19' y='67' width='10' height='10' rx='2'/%3E%3C/g%3E%3C/svg%3E");
+  border-color: #776B5D;
 }
 
 .message-row {
@@ -661,8 +661,8 @@ body {
 }
 
 .range-cell.is-low {
-  border-color: var(--blue);
-  background: var(--blue);
+  border-color: #1d4ed8;
+  background: #2563eb;
   color: #ffffff;
 }
 
@@ -673,8 +673,8 @@ body {
 }
 
 .range-cell.is-mid {
-  border-color: var(--green);
-  background: var(--green);
+  border-color: #15803d;
+  background: #16a34a;
   color: #ffffff;
   font-weight: 750;
 }
