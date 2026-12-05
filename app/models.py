@@ -103,9 +103,13 @@ class RunDetailResponse(BaseModel):
 
 
 class TurnRequest(BaseModel):
-    """Learner turn submission payload."""
+    """Learner turn submission payload with bounded message length."""
 
-    message: str = Field(default="", description="Learner message text.")
+    message: str = Field(
+        default="",
+        max_length=2000,
+        description="Learner message text (max 2000 characters).",
+    )
     action: Literal["message", "show_solution"] = Field(
         default="message",
         description="Either a standard learner message or explicit show_solution button action.",

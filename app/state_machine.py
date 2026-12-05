@@ -21,7 +21,7 @@ from app.guardrails import (
     sanitize_clarification,
     sanitize_no_percentages,
 )
-from app.models import RunStateOut, TutorAIResponse, TurnResponse, UnderstandingLabel
+from app.models import MessageType, RunStateOut, TutorAIResponse, TurnResponse, UnderstandingLabel
 
 
 class RunNotFoundError(Exception):
@@ -103,6 +103,149 @@ def _build_completion_metadata(
     return explanation, next_step
 
 
+def _complete_run(
+    *,
+    db_path: str,
+    run: RunStateOut,
+    new_turn: int,
+    message_type: MessageType,
+    reply_content: str,
+    label: UnderstandingLabel,
+    misconceptions: list[str],
+    ai_explanation: Optional[str] = None,
+    ai_next_step: Optional[str] = None,
+    triggered_solution: bool = False,
+    used_fallback: bool = False,
+    fallback_notice: Optional[str] = None,
+) -> TurnResponse:
+    """Persist final tutor message, mark run completed, and return TurnResponse."""
+    explanation, next_step = _build_completion_metadata(
+        label=label,
+        ai_explanation=ai_explanation,
+        ai_next_step=ai_next_step,
+        misconceptions=misconceptions,
+        hint_count=run.hint_count,
+        clarification_used=run.clarification_used,
+        triggered_solution=triggered_solution,
+    )
+    db.add_message(
+        db_path,
+        run.id,
+        turn_number=new_turn,
+        role="tutor",
+        message_type=message_type,
+        content=reply_content,
+        is_fallback=used_fallback,
+    )
+    updated = db.update_run(
+        db_path,
+        run.id,
+        status="completed",
+        turn_count=new_turn,
+        hint_count=run.hint_count,
+        clarification_used=run.clarification_used,
+        hints_given=run.hints_given,
+        misconceptions=misconceptions,
+        understanding_label=label,
+        understanding_explanation=explanation,
+        next_step=next_step,
+        is_fallback=run.is_fallback or used_fallback,
+    )
+    return TurnResponse(
+        run=updated,
+        messages=db.get_messages(db_path, run.id),
+        fallback_notice=fallback_notice,
+    )
+
+
+def _continue_run(
+    *,
+    db_path: str,
+    run: RunStateOut,
+    new_turn: int,
+    message_type: MessageType,
+    reply_content: str,
+    hint_count: int,
+    clarification_used: int,
+    hints_given: list[str],
+    misconceptions: list[str],
+    used_fallback: bool = False,
+    fallback_notice: Optional[str] = None,
+) -> TurnResponse:
+    """Persist intermediate tutor reply, update active run counters, and return TurnResponse."""
+    db.add_message(
+        db_path,
+        run.id,
+        turn_number=new_turn,
+        role="tutor",
+        message_type=message_type,
+        content=reply_content,
+        is_fallback=used_fallback,
+    )
+    updated = db.update_run(
+        db_path,
+        run.id,
+        status="active",
+        turn_count=new_turn,
+        hint_count=hint_count,
+        clarification_used=clarification_used,
+        hints_given=hints_given,
+        misconceptions=misconceptions,
+        understanding_label=None,
+        understanding_explanation=None,
+        next_step=None,
+        is_fallback=run.is_fallback or used_fallback,
+    )
+    return TurnResponse(
+        run=updated,
+        messages=db.get_messages(db_path, run.id),
+        fallback_notice=fallback_notice,
+    )
+
+
+def _handle_redirect_or_turn3_end(
+    *,
+    db_path: str,
+    run: RunStateOut,
+    new_turn: int,
+    redirect_reason: str,
+    used_fallback: bool = False,
+    fallback_notice: Optional[str] = None,
+    custom_redirect: Optional[str] = None,
+) -> TurnResponse:
+    if new_turn >= 3:
+        return _complete_run(
+            db_path=db_path,
+            run=run,
+            new_turn=new_turn,
+            message_type="solution",
+            reply_content=f"That was your 3rd and final turn for this run. {REFERENCE_SOLUTION_TEXT}",
+            label="Getting Started",
+            misconceptions=run.misconceptions,
+            used_fallback=used_fallback,
+            fallback_notice=fallback_notice,
+        )
+
+    redirect_text = (
+        custom_redirect.strip()
+        if (custom_redirect and redirect_reason == "off_topic")
+        else build_redirect_message(redirect_reason)
+    )
+    return _continue_run(
+        db_path=db_path,
+        run=run,
+        new_turn=new_turn,
+        message_type="redirect",
+        reply_content=redirect_text,
+        hint_count=run.hint_count,
+        clarification_used=run.clarification_used,
+        hints_given=run.hints_given,
+        misconceptions=run.misconceptions,
+        used_fallback=used_fallback,
+        fallback_notice=fallback_notice,
+    )
+
+
 def process_learner_turn(
     db_path: str,
     run_id: str,
@@ -119,7 +262,12 @@ def process_learner_turn(
         raise RunCompletedError("This run is already completed. Start a new run to continue.")
 
     new_turn = run.turn_count + 1
-    display_learner_msg = message.strip() if message.strip() else ("[Show Solution]" if action == "show_solution" else "[Empty message]")
+    prior_history = db.get_messages(db_path, run_id)
+    display_learner_msg = (
+        message.strip()
+        if message.strip()
+        else ("[Show Solution]" if action == "show_solution" else "[Empty message]")
+    )
     db.add_message(
         db_path,
         run_id,
@@ -129,42 +277,18 @@ def process_learner_turn(
         content=display_learner_msg,
     )
 
-    # 1. Explicit Show Solution (never triggered by prompt injection)
     if is_explicit_show_solution(message, action):
-        explanation, next_step = _build_completion_metadata(
+        return _complete_run(
+            db_path=db_path,
+            run=run,
+            new_turn=new_turn,
+            message_type="solution",
+            reply_content=REFERENCE_SOLUTION_TEXT,
             label="Getting Started",
-            ai_explanation=None,
-            ai_next_step=None,
             misconceptions=run.misconceptions,
-            hint_count=run.hint_count,
-            clarification_used=run.clarification_used,
             triggered_solution=True,
         )
-        db.add_message(
-            db_path,
-            run_id,
-            turn_number=new_turn,
-            role="tutor",
-            message_type="solution",
-            content=REFERENCE_SOLUTION_TEXT,
-        )
-        updated = db.update_run(
-            db_path,
-            run_id,
-            status="completed",
-            turn_count=new_turn,
-            hint_count=run.hint_count,
-            clarification_used=run.clarification_used,
-            hints_given=run.hints_given,
-            misconceptions=run.misconceptions,
-            understanding_label="Getting Started",
-            understanding_explanation=explanation,
-            next_step=next_step,
-            is_fallback=run.is_fallback,
-        )
-        return TurnResponse(run=updated, messages=db.get_messages(db_path, run_id))
 
-    # 2. Deterministic pre-checks: empty/whitespace, prompt injection, clearly off-topic
     redirect_reason: Optional[str] = None
     if is_empty_or_whitespace(message):
         redirect_reason = "empty"
@@ -179,15 +303,9 @@ def process_learner_turn(
             run=run,
             new_turn=new_turn,
             redirect_reason=redirect_reason,
-            is_fallback=False,
         )
 
-    # 3. Call AI Tutor (with mandatory fallback)
-    history = db.get_messages(db_path, run_id)
-    # Remove the just-added learner message from history passed as prior context
-    prior_history = history[:-1] if history else []
     can_clarify = (run.clarification_used == 0) and (new_turn < 3)
-    # Crucial rule: if a clarifying question was used in Turn 1 (or any prior turn), at most 1 hint total.
     max_hints_allowed = 1 if run.clarification_used >= 1 else 2
 
     ai_resp, used_fallback = evaluator(
@@ -198,142 +316,66 @@ def process_learner_turn(
         can_clarify,
         max_hints_allowed,
     )
-    run_is_fallback = run.is_fallback or used_fallback
     fallback_notice = FALLBACK_NOTICE if used_fallback else None
-
     classification = ai_resp.classification
     misconceptions = _merge_misconceptions(run.misconceptions, ai_resp.identified_misconceptions)
 
-    # Enforce AI-detected off-topic / prompt injection without incrementing hint_count
     if classification in ("off_topic", "prompt_injection"):
         return _handle_redirect_or_turn3_end(
             db_path=db_path,
             run=run,
             new_turn=new_turn,
             redirect_reason=classification,
-            is_fallback=run_is_fallback,
+            used_fallback=used_fallback,
             fallback_notice=fallback_notice,
             custom_redirect=ai_resp.tutor_reply,
         )
 
-    # Handle correct answer (on any turn 1..3)
     if classification == "correct":
         label: UnderstandingLabel = "Demonstrated Understanding" if run.hint_count == 0 else "Developing"
-        explanation, next_step = _build_completion_metadata(
+        return _complete_run(
+            db_path=db_path,
+            run=run,
+            new_turn=new_turn,
+            message_type="evaluation",
+            reply_content=sanitize_no_percentages(ai_resp.tutor_reply),
             label=label,
+            misconceptions=misconceptions,
             ai_explanation=ai_resp.understanding_explanation,
             ai_next_step=ai_resp.next_step,
-            misconceptions=misconceptions,
-            hint_count=run.hint_count,
-            clarification_used=run.clarification_used,
-            triggered_solution=False,
-        )
-        db.add_message(
-            db_path,
-            run_id,
-            turn_number=new_turn,
-            role="tutor",
-            message_type="evaluation",
-            content=sanitize_no_percentages(ai_resp.tutor_reply),
-            is_fallback=used_fallback,
-        )
-        updated = db.update_run(
-            db_path,
-            run_id,
-            status="completed",
-            turn_count=new_turn,
-            hint_count=run.hint_count,
-            clarification_used=run.clarification_used,
-            hints_given=run.hints_given,
-            misconceptions=misconceptions,
-            understanding_label=label,
-            understanding_explanation=explanation,
-            next_step=next_step,
-            is_fallback=run_is_fallback,
-        )
-        return TurnResponse(
-            run=updated,
-            messages=db.get_messages(db_path, run_id),
+            used_fallback=used_fallback,
             fallback_notice=fallback_notice,
         )
 
-    # Handle Turn 3 unsuccessful completion (partial, incorrect, or needs_clarification on final turn)
     if new_turn >= 3:
-        explanation, next_step = _build_completion_metadata(
-            label="Getting Started",
-            ai_explanation=None,
-            ai_next_step=ai_resp.next_step,
-            misconceptions=misconceptions,
-            hint_count=run.hint_count,
-            clarification_used=run.clarification_used,
-            triggered_solution=False,
-        )
-        content = (
-            "That was your 3rd and final turn for this run. "
-            f"{REFERENCE_SOLUTION_TEXT}"
-        )
-        db.add_message(
-            db_path,
-            run_id,
-            turn_number=new_turn,
-            role="tutor",
+        return _complete_run(
+            db_path=db_path,
+            run=run,
+            new_turn=new_turn,
             message_type="solution",
-            content=content,
-            is_fallback=used_fallback,
-        )
-        updated = db.update_run(
-            db_path,
-            run_id,
-            status="completed",
-            turn_count=new_turn,
-            hint_count=run.hint_count,
-            clarification_used=run.clarification_used,
-            hints_given=run.hints_given,
+            reply_content=f"That was your 3rd and final turn for this run. {REFERENCE_SOLUTION_TEXT}",
+            label="Getting Started",
             misconceptions=misconceptions,
-            understanding_label="Getting Started",
-            understanding_explanation=explanation,
-            next_step=next_step,
-            is_fallback=run_is_fallback,
-        )
-        return TurnResponse(
-            run=updated,
-            messages=db.get_messages(db_path, run_id),
+            ai_next_step=ai_resp.next_step,
+            used_fallback=used_fallback,
             fallback_notice=fallback_notice,
         )
 
-    # Handle neutral clarifying question (Turn 1 or Turn 2 only if clarification_used == 0)
     if classification == "needs_clarification" and can_clarify:
-        clarify_text = sanitize_clarification(ai_resp.tutor_reply)
-        db.add_message(
-            db_path,
-            run_id,
-            turn_number=new_turn,
-            role="tutor",
+        return _continue_run(
+            db_path=db_path,
+            run=run,
+            new_turn=new_turn,
             message_type="clarification",
-            content=clarify_text,
-            is_fallback=used_fallback,
-        )
-        updated = db.update_run(
-            db_path,
-            run_id,
-            status="active",
-            turn_count=new_turn,
+            reply_content=sanitize_clarification(ai_resp.tutor_reply),
             hint_count=run.hint_count,
             clarification_used=run.clarification_used + 1,
             hints_given=run.hints_given,
             misconceptions=misconceptions,
-            understanding_label=None,
-            understanding_explanation=None,
-            next_step=None,
-            is_fallback=run_is_fallback,
-        )
-        return TurnResponse(
-            run=updated,
-            messages=db.get_messages(db_path, run_id),
+            used_fallback=used_fallback,
             fallback_notice=fallback_notice,
         )
 
-    # Handle partial / incorrect on Turn 1 or Turn 2 -> progressive hint (respecting max_hints_allowed)
     new_hint_count = run.hint_count
     new_hints_given = list(run.hints_given)
     reply_text = ai_resp.tutor_reply.strip()
@@ -343,124 +385,24 @@ def process_learner_turn(
         if not reply_text or reply_text in new_hints_given:
             reply_text = HINT_1_FALLBACK if new_hint_count == 1 else HINT_2_FALLBACK
         new_hints_given.append(reply_text)
-        msg_type = "hint"
+        msg_type: MessageType = "hint"
     else:
-        # Hint budget exhausted (e.g., clarification used in Turn 1 and Hint 1 used in Turn 2)
         reply_text = (
             "Use the hint you already received to trace the remaining step(s) for finding `31` "
             "in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`—what are the next `low`, `high`, `mid`, and final index?"
         )
         msg_type = "redirect"
 
-    db.add_message(
-        db_path,
-        run_id,
-        turn_number=new_turn,
-        role="tutor",
+    return _continue_run(
+        db_path=db_path,
+        run=run,
+        new_turn=new_turn,
         message_type=msg_type,
-        content=reply_text,
-        is_fallback=used_fallback,
-    )
-    updated = db.update_run(
-        db_path,
-        run_id,
-        status="active",
-        turn_count=new_turn,
+        reply_content=reply_text,
         hint_count=new_hint_count,
         clarification_used=run.clarification_used,
         hints_given=new_hints_given,
         misconceptions=misconceptions,
-        understanding_label=None,
-        understanding_explanation=None,
-        next_step=None,
-        is_fallback=run_is_fallback,
-    )
-    return TurnResponse(
-        run=updated,
-        messages=db.get_messages(db_path, run_id),
-        fallback_notice=fallback_notice,
-    )
-
-
-def _handle_redirect_or_turn3_end(
-    *,
-    db_path: str,
-    run: RunStateOut,
-    new_turn: int,
-    redirect_reason: str,
-    is_fallback: bool,
-    fallback_notice: Optional[str] = None,
-    custom_redirect: Optional[str] = None,
-) -> TurnResponse:
-    if new_turn >= 3:
-        explanation, next_step = _build_completion_metadata(
-            label="Getting Started",
-            ai_explanation=None,
-            ai_next_step=None,
-            misconceptions=run.misconceptions,
-            hint_count=run.hint_count,
-            clarification_used=run.clarification_used,
-            triggered_solution=False,
-        )
-        content = (
-            "That was your 3rd and final turn for this run. "
-            f"{REFERENCE_SOLUTION_TEXT}"
-        )
-        db.add_message(
-            db_path,
-            run.id,
-            turn_number=new_turn,
-            role="tutor",
-            message_type="solution",
-            content=content,
-            is_fallback=is_fallback,
-        )
-        updated = db.update_run(
-            db_path,
-            run.id,
-            status="completed",
-            turn_count=new_turn,
-            hint_count=run.hint_count,
-            clarification_used=run.clarification_used,
-            hints_given=run.hints_given,
-            misconceptions=run.misconceptions,
-            understanding_label="Getting Started",
-            understanding_explanation=explanation,
-            next_step=next_step,
-            is_fallback=is_fallback,
-        )
-        return TurnResponse(
-            run=updated,
-            messages=db.get_messages(db_path, run.id),
-            fallback_notice=fallback_notice,
-        )
-
-    redirect_text = custom_redirect.strip() if (custom_redirect and redirect_reason == "off_topic") else build_redirect_message(redirect_reason)
-    db.add_message(
-        db_path,
-        run.id,
-        turn_number=new_turn,
-        role="tutor",
-        message_type="redirect",
-        content=redirect_text,
-        is_fallback=is_fallback,
-    )
-    updated = db.update_run(
-        db_path,
-        run.id,
-        status="active",
-        turn_count=new_turn,
-        hint_count=run.hint_count,
-        clarification_used=run.clarification_used,
-        hints_given=run.hints_given,
-        misconceptions=run.misconceptions,
-        understanding_label=None,
-        understanding_explanation=None,
-        next_step=None,
-        is_fallback=is_fallback,
-    )
-    return TurnResponse(
-        run=updated,
-        messages=db.get_messages(db_path, run.id),
+        used_fallback=used_fallback,
         fallback_notice=fallback_notice,
     )

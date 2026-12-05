@@ -34,8 +34,10 @@ def get_connection(db_path: str) -> Iterator[sqlite3.Connection]:
 
 
 def init_db(db_path: str) -> None:
-    """Create runs and messages tables if they do not exist."""
+    """Create runs and messages tables and indexes if they do not exist."""
     with get_connection(db_path) as conn:
+        conn.execute("PRAGMA journal_mode = WAL;")
+        conn.execute("PRAGMA synchronous = NORMAL;")
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS runs (
@@ -65,6 +67,8 @@ def init_db(db_path: str) -> None:
                 created_at TEXT NOT NULL,
                 FOREIGN KEY (run_id) REFERENCES runs(id) ON DELETE CASCADE
             );
+
+            CREATE INDEX IF NOT EXISTS idx_messages_run_id ON messages(run_id, id);
             """
         )
 

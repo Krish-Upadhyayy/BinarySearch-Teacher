@@ -93,3 +93,10 @@ def test_full_api_flow_and_new_run_reset(tmp_path: Path, monkeypatch) -> None:
         assert sol_json["run"]["status"] == "completed"
         assert sol_json["run"]["understanding_label"] == "Getting Started"
         assert sol_json["run"]["turn_count"] == 1
+
+        # 9. Invalid run_id & oversized payload rejected cleanly
+        bad_id = client.get("/api/runs/not-a-valid-uuid")
+        assert bad_id.status_code == 400
+
+        oversized = client.post(f"/api/runs/{r2['run']['id']}/turn", json={"message": "x" * 2001})
+        assert oversized.status_code == 422
