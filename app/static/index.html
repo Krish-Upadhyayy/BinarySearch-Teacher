@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BinarySearch Socratic Companion</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <h1>Binary Search</h1>
+      </div>
+      <div class="header-actions">
+        <button id="theme-toggle-btn" class="btn btn-outline" type="button" aria-label="Toggle color theme">Dark Mode</button>
+        <button id="new-run-btn" class="btn btn-green" type="button">Start New Run</button>
+      </div>
+    </header>
+
+    <div class="workspace-grid">
+      <section class="problem-card" aria-label="Practice Problem">
+      <div class="problem-header">
+        <div>
+          <h2>Practice Problem</h2>
+          <p class="problem-subtitle">
+            Trace how <strong>Binary Search</strong> (0-indexed, ascending sorted array) locates the target.
+          </p>
+        </div>
+        <div class="target-pill">
+          <span class="target-label">Target</span>
+          <span id="target-value" class="target-number">31</span>
+        </div>
+      </div>
+
+      <div id="array-strip" class="array-strip" aria-label="Sorted array with 0-based indices"></div>
+
+      <div class="checkpoints-box" aria-label="Expected Trace Checkpoints">
+        <div class="checkpoints-title">Include these 5 checkpoints in your trace:</div>
+        <ol class="checkpoints-list">
+          <li>Initial values of <code>low</code> and <code>high</code></li>
+          <li><code>mid</code> index and corresponding array element in every iteration</li>
+          <li>How <code>low</code> or <code>high</code> changes after each comparison</li>
+          <li>Final index at which the target is found</li>
+          <li>Number of middle elements inspected</li>
+        </ol>
+      </div>
+
+      <div class="visual-toggles">
+        <details class="rules-drawer">
+          <summary>Algorithm Rules Reference</summary>
+          <ul>
+            <li>Initialize <code>low = 0</code> and <code>high = 8</code> (last index).</li>
+            <li>Compute <code>mid = floor((low + high) / 2)</code>.</li>
+            <li>Compare <code>array[mid]</code> with target <code>31</code>: if equal, found; if smaller, <code>low = mid + 1</code>; if larger, <code>high = mid - 1</code>.</li>
+            <li>Repeat while <code>low &lt;= high</code>. Time: <code>O(log n)</code>, Space: <code>O(1)</code>.</li>
+          </ul>
+        </details>
+
+        <details class="flowchart-drawer">
+          <summary>Binary Search Flow Diagram</summary>
+          <div class="flowchart-wrap" aria-label="Binary Search Decision Flowchart">
+            <svg class="bs-flowchart" viewBox="0 0 760 270" role="img" aria-label="Binary Search Flowchart">
+              <defs>
+                <marker id="arrow-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" class="svg-arrow-fill"></path>
+                </marker>
+              </defs>
+
+              <!-- Node 1: Init -->
+              <rect x="20" y="24" width="155" height="54" rx="10" class="svg-node svg-node-blue"></rect>
+              <text x="97" y="47" text-anchor="middle" class="svg-title">1. Initialize</text>
+              <text x="97" y="65" text-anchor="middle" class="svg-sub">low = 0, high = 8</text>
+
+              <!-- Arrow 1->2 -->
+              <line x1="175" y1="51" x2="220" y2="51" class="svg-line" marker-end="url(#arrow-head)"></line>
+
+              <!-- Node 2: Loop check -->
+              <rect x="225" y="24" width="155" height="54" rx="10" class="svg-node svg-node-neutral"></rect>
+              <text x="302" y="47" text-anchor="middle" class="svg-title">2. Check Range</text>
+              <text x="302" y="65" text-anchor="middle" class="svg-sub">While low &lt;= high</text>
+
+              <!-- Arrow 2->Not Found -->
+              <line x1="302" y1="78" x2="302" y2="188" class="svg-line" marker-end="url(#arrow-head)"></line>
+              <text x="310" y="135" class="svg-label">low &gt; high</text>
+              <rect x="225" y="194" width="155" height="50" rx="10" class="svg-node svg-node-muted"></rect>
+              <text x="302" y="216" text-anchor="middle" class="svg-title">Terminate</text>
+              <text x="302" y="234" text-anchor="middle" class="svg-sub">Target not present</text>
+
+              <!-- Arrow 2->3 -->
+              <line x1="380" y1="51" x2="430" y2="51" class="svg-line" marker-end="url(#arrow-head)"></line>
+
+              <!-- Node 3: Mid -->
+              <rect x="435" y="24" width="215" height="54" rx="10" class="svg-node svg-node-blue"></rect>
+              <text x="542" y="47" text-anchor="middle" class="svg-title">3. Compute Midpoint</text>
+              <text x="542" y="65" text-anchor="middle" class="svg-sub">mid = floor((low + high) / 2)</text>
+
+              <!-- Branches from Node 3 -->
+              <line x1="542" y1="78" x2="542" y2="112" class="svg-line"></line>
+              <line x1="450" y1="112" x2="680" y2="112" class="svg-line"></line>
+
+              <!-- Left branch: array[mid] < 31 -->
+              <line x1="450" y1="112" x2="450" y2="142" class="svg-line" marker-end="url(#arrow-head)"></line>
+              <rect x="395" y="148" width="140" height="54" rx="10" class="svg-node svg-node-neutral"></rect>
+              <text x="465" y="170" text-anchor="middle" class="svg-title">array[mid] &lt; 31</text>
+              <text x="465" y="188" text-anchor="middle" class="svg-sub">low = mid + 1</text>
+
+              <!-- Middle branch: array[mid] > 31 -->
+              <line x1="600" y1="112" x2="600" y2="142" class="svg-line" marker-end="url(#arrow-head)"></line>
+              <rect x="545" y="148" width="140" height="54" rx="10" class="svg-node svg-node-neutral"></rect>
+              <text x="615" y="170" text-anchor="middle" class="svg-title">array[mid] &gt; 31</text>
+              <text x="615" y="188" text-anchor="middle" class="svg-sub">high = mid - 1</text>
+
+              <!-- Right branch: Found -->
+              <line x1="680" y1="112" x2="680" y2="212" class="svg-line" marker-end="url(#arrow-head)"></line>
+              <rect x="590" y="216" width="155" height="44" rx="10" class="svg-node svg-node-green"></rect>
+              <text x="667" y="236" text-anchor="middle" class="svg-title">array[mid] == 31</text>
+              <text x="667" y="252" text-anchor="middle" class="svg-sub">Found at index mid</text>
+            </svg>
+          </div>
+        </details>
+      </div>
+    </section>
+
+      <div class="right-column">
+        <section class="status-bar" aria-label="Run Status">
+      <div class="status-metrics">
+        <span class="metric-chip" id="turn-chip">Turns: 0 / 3</span>
+        <span class="metric-chip" id="hint-chip">Hints: 0 / 2</span>
+        <span class="metric-chip" id="clarify-chip">Clarification: 0 / 1</span>
+      </div>
+      <div class="status-right">
+        <span id="fallback-badge" class="fallback-badge hidden">Fallback Mode (AI service unavailable)</span>
+        <span id="run-status-pill" class="status-pill active">Active</span>
+      </div>
+    </section>
+
+    <main class="chat-panel" aria-label="Socratic Tutor Conversation">
+      <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+      <div id="messages-list" class="messages-list"></div>
+
+      <section id="summary-card" class="summary-card hidden" aria-label="Run Summary">
+        <div class="summary-header">
+          <span class="summary-title">Run Assessment</span>
+          <span id="understanding-badge" class="understanding-badge"></span>
+        </div>
+        <p id="understanding-explanation" class="summary-text"></p>
+        <div class="next-step-box">
+          <strong>Next Step:</strong>
+          <span id="next-step-text"></span>
+        </div>
+        <div class="summary-actions">
+          <button id="summary-new-run-btn" class="btn btn-green" type="button">Start New Run</button>
+        </div>
+      </section>
+
+      <form id="turn-form" class="composer" novalidate>
+        <div class="composer-top">
+          <label for="learner-input" class="composer-label">Your Binary Search Trace</label>
+          <span id="composer-status" class="composer-status">Turn 1 of 3</span>
+        </div>
+        <textarea
+          id="learner-input"
+          rows="2"
+          placeholder="Explain your Binary Search steps (initial low/high, mid calculation, comparisons, updates, final index, and middle elements inspected)..."
+        ></textarea>
+        <div class="composer-actions">
+          <button id="show-solution-btn" class="btn btn-outline" type="button">Show Solution</button>
+          <button id="send-btn" class="btn btn-primary" type="submit">Send</button>
+        </div>
+      </form>
+    </main>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
