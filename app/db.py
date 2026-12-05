@@ -19,10 +19,11 @@ def _utc_now() -> str:
 
 @contextmanager
 def get_connection(db_path: str) -> Iterator[sqlite3.Connection]:
-    """Open a SQLite connection with foreign keys enabled."""
+    """Open a SQLite connection with foreign keys and busy timeout enabled."""
     conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA busy_timeout = 5000;")
     try:
         yield conn
         conn.commit()
@@ -169,6 +170,96 @@ def add_message(
         )
         row = conn.execute("SELECT * FROM messages WHERE id = ?", (cursor.lastrowid,)).fetchone()
     return _row_to_message(row)
+
+
+def get_run_with_messages(
+    db_path: str, run_id: str
+) -> tuple[Optional[RunStateOut], list[MessageOut]]:
+    """Fetch a run and its chronological messages in a single database connection."""
+    with get_connection(db_path) as conn:
+        run_row = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+        if run_row is None:
+            return None, []
+        msg_rows = conn.execute(
+            "SELECT * FROM messages WHERE run_id = ? ORDER BY id ASC",
+            (run_id,),
+        ).fetchall()
+    return _row_to_run(run_row), [_row_to_message(r) for r in msg_rows]
+
+
+def save_turn_atomically(
+    db_path: str,
+    run_id: str,
+    *,
+    turn_number: int,
+    learner_content: str,
+    tutor_message_type: str,
+    tutor_content: str,
+    tutor_is_fallback: bool,
+    status: str,
+    hint_count: int,
+    clarification_used: int,
+    hints_given: list[str],
+    misconceptions: list[str],
+    understanding_label: Optional[str],
+    understanding_explanation: Optional[str],
+    next_step: Optional[str],
+    run_is_fallback: bool,
+) -> tuple[RunStateOut, list[MessageOut]]:
+    """Persist learner message, tutor reply, and updated run state in one atomic transaction."""
+    now = _utc_now()
+    with get_connection(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO messages (run_id, turn_number, role, message_type, content, is_fallback, created_at)
+            VALUES (?, ?, 'learner', 'attempt', ?, 0, ?)
+            """,
+            (run_id, turn_number, learner_content, now),
+        )
+        conn.execute(
+            """
+            INSERT INTO messages (run_id, turn_number, role, message_type, content, is_fallback, created_at)
+            VALUES (?, ?, 'tutor', ?, ?, ?, ?)
+            """,
+            (run_id, turn_number, tutor_message_type, tutor_content, int(tutor_is_fallback), now),
+        )
+        conn.execute(
+            """
+            UPDATE runs
+            SET status = ?,
+                turn_count = ?,
+                hint_count = ?,
+                clarification_used = ?,
+                hints_given_json = ?,
+                misconceptions_json = ?,
+                understanding_label = ?,
+                understanding_explanation = ?,
+                next_step = ?,
+                is_fallback = ?,
+                updated_at = ?
+            WHERE id = ?
+            """,
+            (
+                status,
+                turn_number,
+                hint_count,
+                clarification_used,
+                json.dumps(hints_given),
+                json.dumps(misconceptions),
+                understanding_label,
+                understanding_explanation,
+                next_step,
+                int(run_is_fallback),
+                now,
+                run_id,
+            ),
+        )
+        run_row = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+        msg_rows = conn.execute(
+            "SELECT * FROM messages WHERE run_id = ? ORDER BY id ASC",
+            (run_id,),
+        ).fetchall()
+    return _row_to_run(run_row), [_row_to_message(r) for r in msg_rows]
 
 
 def update_run(

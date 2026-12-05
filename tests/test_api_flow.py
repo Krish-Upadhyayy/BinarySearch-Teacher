@@ -94,9 +94,23 @@ def test_full_api_flow_and_new_run_reset(tmp_path: Path, monkeypatch) -> None:
         assert sol_json["run"]["understanding_label"] == "Getting Started"
         assert sol_json["run"]["turn_count"] == 1
 
-        # 9. Invalid run_id & oversized payload rejected cleanly
+        # 9. Invalid run_id, oversized payload, 413 body limit, & security headers
+        assert home.headers["X-Content-Type-Options"] == "nosniff"
+        assert home.headers["X-Frame-Options"] == "DENY"
+        assert home.headers["Cross-Origin-Opener-Policy"] == "same-origin"
+        assert "Strict-Transport-Security" in home.headers
+        assert "Content-Security-Policy" in home.headers
+        assert health.headers["Cache-Control"] == "no-store"
+
         bad_id = client.get("/api/runs/not-a-valid-uuid")
         assert bad_id.status_code == 400
 
         oversized = client.post(f"/api/runs/{r2['run']['id']}/turn", json={"message": "x" * 2001})
         assert oversized.status_code == 422
+
+        huge_body = client.post(
+            f"/api/runs/{r2['run']['id']}/turn",
+            content=b'{"message": "' + b"a" * 17000 + b'"}',
+            headers={"Content-Type": "application/json"},
+        )
+        assert huge_body.status_code == 413

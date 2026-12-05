@@ -108,6 +108,7 @@ def _complete_run(
     db_path: str,
     run: RunStateOut,
     new_turn: int,
+    learner_content: str,
     message_type: MessageType,
     reply_content: str,
     label: UnderstandingLabel,
@@ -118,7 +119,7 @@ def _complete_run(
     used_fallback: bool = False,
     fallback_notice: Optional[str] = None,
 ) -> TurnResponse:
-    """Persist final tutor message, mark run completed, and return TurnResponse."""
+    """Persist learner message, final tutor message, and completed run state atomically."""
     explanation, next_step = _build_completion_metadata(
         label=label,
         ai_explanation=ai_explanation,
@@ -128,20 +129,15 @@ def _complete_run(
         clarification_used=run.clarification_used,
         triggered_solution=triggered_solution,
     )
-    db.add_message(
+    updated, messages = db.save_turn_atomically(
         db_path,
         run.id,
         turn_number=new_turn,
-        role="tutor",
-        message_type=message_type,
-        content=reply_content,
-        is_fallback=used_fallback,
-    )
-    updated = db.update_run(
-        db_path,
-        run.id,
+        learner_content=learner_content,
+        tutor_message_type=message_type,
+        tutor_content=reply_content,
+        tutor_is_fallback=used_fallback,
         status="completed",
-        turn_count=new_turn,
         hint_count=run.hint_count,
         clarification_used=run.clarification_used,
         hints_given=run.hints_given,
@@ -149,11 +145,11 @@ def _complete_run(
         understanding_label=label,
         understanding_explanation=explanation,
         next_step=next_step,
-        is_fallback=run.is_fallback or used_fallback,
+        run_is_fallback=run.is_fallback or used_fallback,
     )
     return TurnResponse(
         run=updated,
-        messages=db.get_messages(db_path, run.id),
+        messages=messages,
         fallback_notice=fallback_notice,
     )
 
@@ -163,6 +159,7 @@ def _continue_run(
     db_path: str,
     run: RunStateOut,
     new_turn: int,
+    learner_content: str,
     message_type: MessageType,
     reply_content: str,
     hint_count: int,
@@ -172,21 +169,16 @@ def _continue_run(
     used_fallback: bool = False,
     fallback_notice: Optional[str] = None,
 ) -> TurnResponse:
-    """Persist intermediate tutor reply, update active run counters, and return TurnResponse."""
-    db.add_message(
+    """Persist learner message, intermediate tutor reply, and active run state atomically."""
+    updated, messages = db.save_turn_atomically(
         db_path,
         run.id,
         turn_number=new_turn,
-        role="tutor",
-        message_type=message_type,
-        content=reply_content,
-        is_fallback=used_fallback,
-    )
-    updated = db.update_run(
-        db_path,
-        run.id,
+        learner_content=learner_content,
+        tutor_message_type=message_type,
+        tutor_content=reply_content,
+        tutor_is_fallback=used_fallback,
         status="active",
-        turn_count=new_turn,
         hint_count=hint_count,
         clarification_used=clarification_used,
         hints_given=hints_given,
@@ -194,11 +186,11 @@ def _continue_run(
         understanding_label=None,
         understanding_explanation=None,
         next_step=None,
-        is_fallback=run.is_fallback or used_fallback,
+        run_is_fallback=run.is_fallback or used_fallback,
     )
     return TurnResponse(
         run=updated,
-        messages=db.get_messages(db_path, run.id),
+        messages=messages,
         fallback_notice=fallback_notice,
     )
 
@@ -208,6 +200,7 @@ def _handle_redirect_or_turn3_end(
     db_path: str,
     run: RunStateOut,
     new_turn: int,
+    learner_content: str,
     redirect_reason: str,
     used_fallback: bool = False,
     fallback_notice: Optional[str] = None,
@@ -218,6 +211,7 @@ def _handle_redirect_or_turn3_end(
             db_path=db_path,
             run=run,
             new_turn=new_turn,
+            learner_content=learner_content,
             message_type="solution",
             reply_content=f"That was your 3rd and final turn for this run. {REFERENCE_SOLUTION_TEXT}",
             label="Getting Started",
@@ -235,6 +229,7 @@ def _handle_redirect_or_turn3_end(
         db_path=db_path,
         run=run,
         new_turn=new_turn,
+        learner_content=learner_content,
         message_type="redirect",
         reply_content=redirect_text,
         hint_count=run.hint_count,
@@ -254,7 +249,7 @@ def process_learner_turn(
     evaluator: EvaluatorFn = evaluate_learner_turn,
 ) -> TurnResponse:
     """Process one learner turn, enforcing all state machine rules server-side."""
-    run = db.get_run(db_path, run_id)
+    run, prior_history = db.get_run_with_messages(db_path, run_id)
     if run is None:
         raise RunNotFoundError(f"Run '{run_id}' not found.")
 
@@ -262,19 +257,10 @@ def process_learner_turn(
         raise RunCompletedError("This run is already completed. Start a new run to continue.")
 
     new_turn = run.turn_count + 1
-    prior_history = db.get_messages(db_path, run_id)
     display_learner_msg = (
         message.strip()
         if message.strip()
         else ("[Show Solution]" if action == "show_solution" else "[Empty message]")
-    )
-    db.add_message(
-        db_path,
-        run_id,
-        turn_number=new_turn,
-        role="learner",
-        message_type="attempt",
-        content=display_learner_msg,
     )
 
     if is_explicit_show_solution(message, action):
@@ -282,6 +268,7 @@ def process_learner_turn(
             db_path=db_path,
             run=run,
             new_turn=new_turn,
+            learner_content=display_learner_msg,
             message_type="solution",
             reply_content=REFERENCE_SOLUTION_TEXT,
             label="Getting Started",
@@ -302,6 +289,7 @@ def process_learner_turn(
             db_path=db_path,
             run=run,
             new_turn=new_turn,
+            learner_content=display_learner_msg,
             redirect_reason=redirect_reason,
         )
 
@@ -325,6 +313,7 @@ def process_learner_turn(
             db_path=db_path,
             run=run,
             new_turn=new_turn,
+            learner_content=display_learner_msg,
             redirect_reason=classification,
             used_fallback=used_fallback,
             fallback_notice=fallback_notice,
@@ -337,6 +326,7 @@ def process_learner_turn(
             db_path=db_path,
             run=run,
             new_turn=new_turn,
+            learner_content=display_learner_msg,
             message_type="evaluation",
             reply_content=sanitize_no_percentages(ai_resp.tutor_reply),
             label=label,
@@ -352,6 +342,7 @@ def process_learner_turn(
             db_path=db_path,
             run=run,
             new_turn=new_turn,
+            learner_content=display_learner_msg,
             message_type="solution",
             reply_content=f"That was your 3rd and final turn for this run. {REFERENCE_SOLUTION_TEXT}",
             label="Getting Started",
@@ -366,6 +357,7 @@ def process_learner_turn(
             db_path=db_path,
             run=run,
             new_turn=new_turn,
+            learner_content=display_learner_msg,
             message_type="clarification",
             reply_content=sanitize_clarification(ai_resp.tutor_reply),
             hint_count=run.hint_count,
@@ -397,6 +389,7 @@ def process_learner_turn(
         db_path=db_path,
         run=run,
         new_turn=new_turn,
+        learner_content=display_learner_msg,
         message_type=msg_type,
         reply_content=reply_text,
         hint_count=new_hint_count,

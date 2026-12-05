@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from typing import Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 RunStatus = Literal["active", "completed"]
 MessageRole = Literal["learner", "tutor", "system"]
@@ -103,7 +104,7 @@ class RunDetailResponse(BaseModel):
 
 
 class TurnRequest(BaseModel):
-    """Learner turn submission payload with bounded message length."""
+    """Learner turn submission payload with bounded message length and control-char sanitization."""
 
     message: str = Field(
         default="",
@@ -114,6 +115,12 @@ class TurnRequest(BaseModel):
         default="message",
         description="Either a standard learner message or explicit show_solution button action.",
     )
+
+    @field_validator("message")
+    @classmethod
+    def strip_control_chars(cls, v: str) -> str:
+        """Remove null bytes and non-printable control characters."""
+        return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", v)
 
 
 class TurnResponse(BaseModel):
