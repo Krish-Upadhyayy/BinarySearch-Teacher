@@ -436,9 +436,17 @@ async function submitTurn(message, action = "message") {
 }
 
 function enterPracticeWorkspace() {
-  coverPageEl.classList.add("hidden");
-  practiceWorkspaceEl.classList.remove("hidden");
-  learnerInputEl.focus();
+  if (coverPageEl) {
+    coverPageEl.classList.add("hidden");
+    coverPageEl.style.display = "none";
+  }
+  if (practiceWorkspaceEl) {
+    practiceWorkspaceEl.classList.remove("hidden");
+    practiceWorkspaceEl.style.display = "";
+  }
+  if (learnerInputEl) {
+    learnerInputEl.focus();
+  }
 }
 
 startPracticeBtnEl.addEventListener("click", async () => {
