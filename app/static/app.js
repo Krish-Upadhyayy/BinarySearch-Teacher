@@ -13,6 +13,9 @@ const state = {
   practiceArray: PRACTICE_ARRAY,
 };
 
+const coverPageEl = document.getElementById("cover-page");
+const startPracticeBtnEl = document.getElementById("start-practice-btn");
+const practiceWorkspaceEl = document.getElementById("practice-workspace");
 const themeToggleBtnEl = document.getElementById("theme-toggle-btn");
 const arrayStripEl = document.getElementById("array-strip");
 const targetValueEl = document.getElementById("target-value");
@@ -432,6 +435,19 @@ async function submitTurn(message, action = "message") {
   }
 }
 
+function enterPracticeWorkspace() {
+  coverPageEl.classList.add("hidden");
+  practiceWorkspaceEl.classList.remove("hidden");
+  learnerInputEl.focus();
+}
+
+startPracticeBtnEl.addEventListener("click", async () => {
+  enterPracticeWorkspace();
+  if (!state.runId) {
+    await loadExistingOrNewRun();
+  }
+});
+
 themeToggleBtnEl.addEventListener("click", toggleTheme);
 
 turnFormEl.addEventListener("submit", (e) => {
@@ -451,6 +467,7 @@ showSolutionBtnEl.addEventListener("click", () => {
 });
 
 newRunBtnEl.addEventListener("click", () => {
+  enterPracticeWorkspace();
   startNewRun();
 });
 

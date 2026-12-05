@@ -89,6 +89,108 @@ body {
   gap: 16px;
 }
 
+/* Cover Page */
+.cover-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 28px 8px;
+}
+
+.cover-card {
+  width: 100%;
+  max-width: 820px;
+  background: linear-gradient(180deg, #dce6d9 0%, #EBD9D1 100%);
+  border: 2px solid var(--border);
+  border-left: 6px solid var(--blue);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 34px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+:root[data-theme="dark"] .cover-card {
+  background: linear-gradient(180deg, #283326 0%, #312922 100%);
+}
+
+.cover-eyebrow {
+  align-self: flex-start;
+  background: var(--surface);
+  color: var(--heading);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cover-title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--heading);
+}
+
+.cover-subtitle {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.cover-subtitle code {
+  background: var(--surface);
+  color: var(--heading);
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.cover-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.cover-highlight-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cover-highlight-item strong {
+  color: var(--heading);
+  font-size: 0.94rem;
+}
+
+.cover-highlight-item span {
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.cover-actions {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 4px;
+}
+
+.btn-lg {
+  padding: 13px 28px;
+  font-size: 1rem;
+  border-radius: 12px;
+}
+
 .workspace-grid {
   display: grid;
   grid-template-columns: minmax(380px, 44%) minmax(0, 56%);
@@ -949,7 +1051,109 @@ body {
 }
 
 @media (max-width: 960px) {
-  .workspace-grid {
+  /* Cover Page */
+.cover-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 28px 8px;
+}
+
+.cover-card {
+  width: 100%;
+  max-width: 820px;
+  background: linear-gradient(180deg, #dce6d9 0%, #EBD9D1 100%);
+  border: 2px solid var(--border);
+  border-left: 6px solid var(--blue);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 34px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+:root[data-theme="dark"] .cover-card {
+  background: linear-gradient(180deg, #283326 0%, #312922 100%);
+}
+
+.cover-eyebrow {
+  align-self: flex-start;
+  background: var(--surface);
+  color: var(--heading);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cover-title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--heading);
+}
+
+.cover-subtitle {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.cover-subtitle code {
+  background: var(--surface);
+  color: var(--heading);
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.cover-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.cover-highlight-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cover-highlight-item strong {
+  color: var(--heading);
+  font-size: 0.94rem;
+}
+
+.cover-highlight-item span {
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.cover-actions {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 4px;
+}
+
+.btn-lg {
+  padding: 13px 28px;
+  font-size: 1rem;
+  border-radius: 12px;
+}
+
+.workspace-grid {
     grid-template-columns: 1fr;
   }
 

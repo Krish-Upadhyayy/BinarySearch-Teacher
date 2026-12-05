@@ -19,6 +19,8 @@ def test_full_api_flow_and_new_run_reset(tmp_path: Path, monkeypatch) -> None:
         assert "BinarySearch Socratic Companion" in home.text
         assert "Initial values of <code>low</code> and <code>high</code>" in home.text
         assert "Number of middle elements inspected" in home.text
+        assert 'id="cover-page"' in home.text
+        assert 'id="start-practice-btn"' in home.text
         assert 'id="theme-toggle-btn"' in home.text
         assert 'class="bs-flowchart"' in home.text
         assert '>Send</button>' in home.text

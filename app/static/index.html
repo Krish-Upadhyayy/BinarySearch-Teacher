@@ -18,7 +18,39 @@
       </div>
     </header>
 
-    <div class="workspace-grid">
+    <section id="cover-page" class="cover-page" aria-label="Welcome Cover">
+      <div class="cover-card">
+        <span class="cover-eyebrow">Interactive Socratic Companion</span>
+        <h2 class="cover-title">Master Binary Search Step by Step</h2>
+        <p class="cover-subtitle">
+          Trace how Binary Search locates target <strong>31</strong> in the 0-indexed sorted array
+          <code>[3, 8, 12, 17, 23, 31, 38, 42, 56]</code>. Reason through <code>low</code>,
+          <code>high</code>, and <code>mid</code> in up to 3 guided turns—with progressive hints,
+          visual range strips, and instant feedback.
+        </p>
+
+        <div class="cover-highlights">
+          <div class="cover-highlight-item">
+            <strong>Up to 3 Turns</strong>
+            <span>Guided Socratic feedback without spoiling the answer upfront.</span>
+          </div>
+          <div class="cover-highlight-item">
+            <strong>Visual Flowchart</strong>
+            <span>Inspect decision branches and algorithm rules anytime.</span>
+          </div>
+          <div class="cover-highlight-item">
+            <strong>Step-by-Step Trace</strong>
+            <span>Color-coded array range strips for every iteration.</span>
+          </div>
+        </div>
+
+        <div class="cover-actions">
+          <button id="start-practice-btn" class="btn btn-primary btn-lg" type="button">Start Practice</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="practice-workspace" class="workspace-grid hidden">
       <section class="problem-card" aria-label="Practice Problem">
       <div class="problem-header">
         <div>
