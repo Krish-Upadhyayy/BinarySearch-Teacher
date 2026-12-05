@@ -82,8 +82,9 @@ body {
 
 .app-shell {
   max-width: 1380px;
+  min-height: 100vh;
   margin: 0 auto;
-  padding: 20px 22px 40px;
+  padding: 20px 22px 28px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -91,24 +92,26 @@ body {
 
 /* Cover Page */
 .cover-page {
+  flex: 1;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 28px 8px;
+  align-items: stretch;
+  padding: 4px 0 0;
 }
 
 .cover-card {
   width: 100%;
-  max-width: 820px;
+  max-width: none;
+  min-height: calc(100vh - 120px);
   background: linear-gradient(180deg, #dce6d9 0%, #EBD9D1 100%);
   border: 2px solid var(--border);
   border-left: 6px solid var(--blue);
   border-radius: 18px;
   box-shadow: var(--shadow);
-  padding: 34px 32px;
+  padding: 48px 52px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  justify-content: center;
+  gap: 24px;
 }
 
 :root[data-theme="dark"] .cover-card {
